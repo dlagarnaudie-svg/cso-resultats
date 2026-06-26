@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Résultats CSO</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:#F5F4F0;color:#1A1A1A;min-height:100vh;padding:2rem 1rem;}
+.page{max-width:680px;margin:0 auto;}
+h1{font-family:'Playfair Display',serif;font-size:28px;font-weight:500;margin-bottom:4px;}
+.sub{font-size:13px;color:#888;margin-bottom:1.5rem;}
+.card{background:#fff;border:1px solid #E8E6E0;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1rem;}
+input{width:100%;padding:10px 13px;border-radius:8px;border:1px solid #E0DDD8;background:#FAFAF8;color:#1A1A1A;font-size:14px;font-family:'Inter',sans-serif;outline:none;margin-bottom:12px;}
+input:focus{border-color:#999;}
+input::placeholder{color:#CCC;}
+.btn{width:100%;padding:11px;background:#1A1A1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s;}
+.btn:hover{opacity:.85;}
+.btn:disabled{opacity:.45;cursor:default;}
+.horse-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:6px;background:#FAFAF8;border:1px solid #EAE8E2;border-radius:8px;cursor:pointer;transition:border-color .1s,background .1s;}
+.horse-item:hover{border-color:#93C5FD;background:#EFF6FF;}
+.horse-name{font-size:14px;font-weight:500;color:#1A1A1A;margin-bottom:2px;}
+.horse-meta{font-size:11px;color:#999;}
+.year-hdr{display:flex;align-items:center;gap:9px;margin:14px 0 7px;}
+.year-pill{font-size:12px;font-weight:500;padding:3px 11px;border-radius:20px;}
+.year-pill.curr{background:#DBEAFE;color:#1D4ED8;}
+.year-pill.past{background:#F3F4F6;color:#6B7280;}
+.year-line{flex:1;height:1px;background:#EAE8E2;}
+.year-cnt{font-size:11px;color:#CCC;white-space:nowrap;}
+.result-row{background:#fff;border:1px solid #EAE8E2;border-radius:10px;padding:.85rem 1rem;margin-bottom:5px;}
+.result-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px;}
+.result-event{font-size:13px;font-weight:500;color:#1A1A1A;line-height:1.3;}
+.result-loc{font-weight:400;color:#888;}
+.result-ht{font-weight:400;color:#BBB;font-size:12px;}
+.result-date{font-size:11px;color:#BBB;white-space:nowrap;flex-shrink:0;}
+.result-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:500;background:#FEF9C3;color:#854D0E;}
+.src-tag{font-size:10px;padding:1px 7px;border-radius:8px;background:#F3F4F6;color:#6B7280;}
+.result-link{font-size:11px;color:#2563EB;text-decoration:none;margin-left:auto;}
+.result-link:hover{text-decoration:underline;}
+.back-btn{padding:5px 12px;background:transparent;border:1px solid #E0DDD8;border-radius:6px;font-size:12px;color:#888;cursor:pointer;font-family:'Inter',sans-serif;margin-bottom:12px;}
+.back-btn:hover{background:#F5F4F0;}
+.status-bar{font-size:12px;color:#888;padding:8px 0;display:flex;align-items:center;gap:6px;}
+.dot{width:7px;height:7px;border-radius:50%;background:#22C55E;}
+.dot.err{background:#EF4444;}
+.dot.warn{background:#F59E0B;}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,.1);border-top-color:#1A1A1A;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.prog{background:#F0EDE8;border-radius:20px;height:3px;margin:10px 0;overflow:hidden;}
+.prog-bar{height:100%;background:#1A1A1A;border-radius:20px;transition:width .5s ease;}
+.err-box{background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:1rem;color:#B91C1C;font-size:13px;margin-bottom:1rem;}
+.debug-toggle{font-size:11px;color:#AAA;cursor:pointer;margin-top:8px;display:block;}
+.debug-box{background:#F8F8F8;border-radius:6px;padding:8px;font-size:10px;font-family:monospace;white-space:pre-wrap;max-height:200px;overflow-y:auto;margin-top:6px;display:none;}
+.empty{text-align:center;padding:2rem;color:#BBB;font-size:13px;}
+.disc{font-size:10px;color:#CCC;text-align:center;margin-top:1rem;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="page">
+  <div style="text-align:center;margin-bottom:1.5rem;">
+    <h1>Résultats CSO</h1>
+    <p class="sub" id="subtitle">Recherche sur FFEcompet</p>
+  </div>
+
+  <div id="status-bar" class="status-bar" style="justify-content:center;margin-bottom:1rem;">
+    <span class="dot warn" id="sdot"></span>
+    <span id="stxt">Vérification du serveur…</span>
+  </div>
+
+  <!-- ÉTAPE 1 : saisie -->
+  <div id="step-search" class="card">
+    <label style="font-size:10px;color:#999;font-weight:500;letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:5px;">Nom du cheval</label>
+    <input type="text" id="search-input" placeholder="Ex. : Gora des Chaines" autocomplete="off"/>
+    <button class="btn" id="search-btn" onclick="doSearch()">🔍 Rechercher</button>
+  </div>
+
+  <!-- Chargement -->
+  <div id="loading" style="display:none;" class="card" style="text-align:center;">
+    <div style="text-align:center;padding:1rem 0;">
+      <div id="loading-msg" style="font-size:13px;color:#666;margin-bottom:10px;">Recherche en cours…</div>
+      <div class="prog"><div class="prog-bar" id="pbar" style="width:20%"></div></div>
+    </div>
+  </div>
+
+  <!-- Erreur -->
+  <div id="error-box" style="display:none;" class="err-box">
+    <strong id="error-msg"></strong>
+    <span class="debug-toggle" onclick="toggleDebug('debug-search')">▶ Voir le HTML reçu</span>
+    <div class="debug-box" id="debug-search"></div>
+  </div>
+
+  <!-- ÉTAPE 2 : sélection cheval -->
+  <div id="step-select" style="display:none;" class="card">
+    <div style="font-size:12px;color:#888;margin-bottom:12px;">Sélectionnez le cheval correspondant à votre recherche :</div>
+    <div id="horses-list"></div>
+    <button class="back-btn" onclick="goBack('search')" style="margin-top:8px;width:100%;">← Nouvelle recherche</button>
+  </div>
+
+  <!-- ÉTAPE 3 : résultats -->
+  <div id="step-results" style="display:none;">
+    <button class="back-btn" onclick="goBack('select')">← Changer de cheval</button>
+    <div id="horse-header" style="font-size:13px;color:#888;margin-bottom:12px;"></div>
+    <div id="results-list"></div>
+  </div>
+
+  <p class="disc">Données issues de FFEcompet · Saut d'obstacles uniquement · Résultats du plus récent au plus ancien</p>
+</div>
+
+<script>
+const CY = new Date().getFullYear();
+let lastHorses = [];
+let progInterval = null;
+
+// ── Status check ───────────────────────────────────────────────
+async function checkStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    document.getElementById('sdot').className = 'dot' + (d.ok ? '' : ' err');
+    document.getElementById('stxt').textContent = d.ok ? 'Serveur connecté · FFEcompet' : 'Serveur non connecté';
+  } catch {
+    document.getElementById('sdot').className = 'dot err';
+    document.getElementById('stxt').textContent = 'Serveur inaccessible — lancez : npm start';
+  }
+}
+checkStatus();
+
+// ── Navigation ─────────────────────────────────────────────────
+function show(id) {
+  ['step-search','step-select','step-results','loading','error-box'].forEach(s => {
+    document.getElementById(s).style.display = s === id ? '' : 'none';
+  });
+}
+
+function goBack(to) {
+  document.getElementById('error-box').style.display = 'none';
+  if (to === 'search') { show('step-search'); document.getElementById('subtitle').textContent = 'Recherche sur FFEcompet'; }
+  if (to === 'select') { show('step-select'); document.getElementById('subtitle').textContent = `${lastHorses.length} cheval${lastHorses.length>1?'x':''} trouvé${lastHorses.length>1?'s':''}  — sélectionnez le bon`; }
+}
+
+// ── Progress animation ─────────────────────────────────────────
+function startProgress(msg) {
+  let p = 10;
+  document.getElementById('pbar').style.width = p + '%';
+  document.getElementById('loading-msg').textContent = msg;
+  document.getElementById('loading').style.display = '';
+  document.getElementById('error-box').style.display = 'none';
+  progInterval = setInterval(() => {
+    p = Math.min(p + Math.random() * 8, 88);
+    document.getElementById('pbar').style.width = p + '%';
+  }, 600);
+}
+
+function stopProgress() {
+  clearInterval(progInterval);
+  document.getElementById('pbar').style.width = '100%';
+  setTimeout(() => { document.getElementById('loading').style.display = 'none'; }, 300);
+}
+
+function showError(msg, debugHtml) {
+  stopProgress();
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('debug-search').textContent = debugHtml || '';
+  document.getElementById('error-box').style.display = '';
+}
+
+function toggleDebug(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'none' ? '' : 'none';
+}
+
+// ── ÉTAPE 1 : recherche ────────────────────────────────────────
+async function doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q) return;
+
+  document.getElementById('step-search').style.display = 'none';
+  document.getElementById('step-select').style.display = 'none';
+  document.getElementById('step-results').style.display = 'none';
+  startProgress('Recherche sur FFEcompet…');
+
+  try {
+    const r   = await fetch(`/api/ffe/search?q=${encodeURIComponent(q)}`);
+    const data = await r.json();
+    stopProgress();
+
+    if (!r.ok || data.error) { showError(data.error || 'Erreur serveur', data.debug?.html); return; }
+    if (!data.horses?.length) {
+      showError(`Aucun cheval trouvé pour "${q}" sur FFEcompet.`, data.debug?.html);
+      document.getElementById('step-search').style.display = '';
+      return;
+    }
+
+    lastHorses = data.horses;
+    renderHorseList(data.horses);
+    document.getElementById('subtitle').textContent = `${data.horses.length} cheval${data.horses.length>1?'x':''} trouvé${data.horses.length>1?'s':''} — sélectionnez le bon`;
+    show('step-select');
+
+  } catch(e) {
+    showError('Impossible de contacter le serveur : ' + e.message);
+    document.getElementById('step-search').style.display = '';
+  }
+}
+
+// ── ÉTAPE 2 : liste des chevaux ────────────────────────────────
+function renderHorseList(horses) {
+  const list = document.getElementById('horses-list');
+  list.innerHTML = horses.map((h, i) => `
+    <div class="horse-item" onclick="doLoadResults(${i})">
+      <div>
+        <div class="horse-name">${h.name}</div>
+        <div class="horse-meta">
+          ${h.birth_year ? 'Né en ' + h.birth_year : ''}
+          ${h.birth_year && h.age ? ' · ' : ''}
+          ${h.age ? h.age + ' ans' : ''}
+          ${h.sire ? ' · SIRE: ' + h.sire : ''}
+        </div>
+      </div>
+      <span style="font-size:18px;color:#CCC;">›</span>
+    </div>`).join('');
+}
+
+// ── ÉTAPE 3 : résultats du cheval sélectionné ─────────────────
+async function doLoadResults(idx) {
+  const horse = lastHorses[idx];
+  show('loading');
+  startProgress(`Chargement des résultats de ${horse.name}…`);
+  document.getElementById('subtitle').textContent = horse.name + (horse.age ? ' · ' + horse.age + ' ans' : '');
+
+  try {
+    const params = new URLSearchParams();
+    if (horse.sire) params.set('sire', horse.sire);
+    else if (horse.url) params.set('url', horse.url);
+    else params.set('name', horse.name);
+
+    const r    = await fetch(`/api/ffe/results?${params}`);
+    const data = await r.json();
+    stopProgress();
+
+    if (!r.ok || data.error) { showError(data.error || 'Erreur serveur', data.debug?.html); return; }
+    if (!data.results?.length) {
+      showError(`Aucun résultat CSO trouvé pour "${horse.name}" sur FFEcompet.`, data.debug?.html);
+      return;
+    }
+
+    renderResults(horse, data.results);
+    show('step-results');
+
+  } catch(e) {
+    showError('Erreur : ' + e.message);
+  }
+}
+
+// ── Rendu des résultats groupés par année ──────────────────────
+function renderResults(horse, results) {
+  const header = document.getElementById('horse-header');
+  header.innerHTML = `🐴 <strong>${horse.name}</strong>${horse.age ? ' · ' + horse.age + ' ans' : ''} <span style="color:#CCC">· ${results.length} résultat${results.length>1?'s':''} · FFEcompet</span>`;
+
+  // Grouper par année
+  const byYear = {};
+  results.forEach(r => {
+    const y = (r.date || '????').substring(0, 4);
+    if (!byYear[y]) byYear[y] = [];
+    byYear[y].push(r);
+  });
+  const years = Object.keys(byYear).sort((a, b) => b - a);
+
+  const list = document.getElementById('results-list');
+  list.innerHTML = years.map(year => `
+    <div>
+      <div class="year-hdr">
+        <span class="year-pill ${year === String(CY) ? 'curr' : 'past'}">${year}</span>
+        <div class="year-line"></div>
+        <span class="year-cnt">${byYear[year].length} résultat${byYear[year].length>1?'s':''}</span>
+      </div>
+      ${byYear[year].map(r => `
+        <div class="result-row">
+          <div class="result-top">
+            <div class="result-event">
+              ${r.event || '—'}
+              ${r.location ? `<span class="result-loc"> · ${r.location}</span>` : ''}
+              ${r.height ? `<span class="result-ht"> ${r.height}</span>` : ''}
+            </div>
+            <div class="result-date">${fmtDate(r.date)}</div>
+          </div>
+          <div class="result-meta">
+            <span class="src-tag">🇫🇷 FFEcompet</span>
+            ${r.result ? `<span class="badge">${r.result}</span>` : ''}
+            ${r.url ? `<a class="result-link" href="${r.url}" target="_blank" rel="noopener">Voir ↗</a>` : ''}
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function fmtDate(d) {
+  try { return new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', {day:'numeric',month:'short',year:'numeric'}); }
+  catch { return d || '—'; }
+}
+
+document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+</script>
+</body>
+</html>
